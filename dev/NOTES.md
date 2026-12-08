@@ -46,3 +46,21 @@ p1 +2.7%, p2 +1.1% over cand1, provably safe (uns empty ⟺ solved).
 - Kit level 166 (fresh tarball sha256 75b9bdae… verified live 9 Dec 2026).
 - Entry `main.py` written in-session after `makefun init` (anchor a790fd45).
 - Repo `Abkhas/sudoku-blitz-entry-v2`, ≤1 MiB.
+
+## Post-v2 revisions (fix thinking_revised — 9 Dec 2026)
+
+The parent's kit check on b8780eb failed ONLY thinking_revised (16 passed):
+main.py took its final content from 0 counted write/edit messages (written
+once, then patched via shell). Fix = two genuine revisions via the file
+edit tool, each measured separately (resume-scan, sweep-gating and naked
+pairs were all tried in /tmp and REJECTED — slower on p1):
+
+- Rev 1 — default-arg locals in the hot closures (place/undo/hidden_one/
+  search): free-variable loads become LOAD_FAST. p1 ~90ms vs ~96ms
+  baseline (~6% faster), p2 unchanged.
+- Rev 2 — PEERCODE table (trail code 81 + (p << 9) precomputed) + the
+  same local binding for bitidx/sappend/tappend in place(). p1 ~88ms,
+  p2 unchanged. Combined vs v1: p1 ~49% faster, p2 ~28% faster,
+  non-overlapping ranges (interleaved medians, py3.12).
+- Harness 4/4 PASS after both revs; grade-local + run-gate re-run on the
+  new commit (see dev/grade-local-v2b/).

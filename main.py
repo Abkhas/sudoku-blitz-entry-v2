@@ -8,6 +8,7 @@ for _d in range(9):
 ROW = [i // 9 for i in range(81)]
 COL = [i % 9 for i in range(81)]
 BOX = [(i // 27) * 3 + (i % 9) // 3 for i in range(81)]
+PEERCODE = [81 + (p << 9) for p in range(81)]
 PEERS = []
 for _i in range(81):
     _r, _c = ROW[_i], COL[_i]
@@ -75,7 +76,7 @@ def _solve(puz):
     tappend = trail.append
     tpop = trail.pop
 
-    def place(i, b):
+    def place(i, b, grid=grid, cand=cand, rm=rm, cm=cm, bm=bm, row=row, col=col, box=box, peers=peers, pos=pos, uns=uns, trail=trail, stack=stack, bitidx=BITIDX, sappend=sappend, tappend=tappend):
         grid[i] = 49 + bitidx[b]
         cand[i] = 0
         r = row[i]
@@ -95,7 +96,7 @@ def _solve(puz):
             cp = cand[p]
             cp2 = cp & ~b
             if cp2 != cp:
-                tappend(81 + (p << 9) + cp)
+                tappend(PEERCODE[p] + cp)
                 cand[p] = cp2
                 if cp2 == 0:
                     return False
@@ -103,7 +104,7 @@ def _solve(puz):
                     sappend(p)
         return True
 
-    def undo(mark):
+    def undo(mark, grid=grid, cand=cand, rm=rm, cm=cm, bm=bm, row=row, col=col, box=box, pos=pos, uns=uns, trail=trail, stack=stack):
         n = len(trail)
         while n > mark:
             e = tpop()
@@ -126,7 +127,7 @@ def _solve(puz):
                 cand[e >> 9] = e & 0x1FF
         del stack[:]
 
-    def hidden_one():
+    def hidden_one(units=units, cand=cand, place=place):
         # Scan units for a hidden single (a digit with exactly one place
         # left in a unit). Bitwise: digits seen once = seen & ~twice.
         # Places the first one found. Returns 1 placed, 0 none, -1 dead.
@@ -148,7 +149,7 @@ def _solve(puz):
                         return 1
         return 0
 
-    def search():
+    def search(stack=stack, uns=uns, cand=cand, popct=popct, place=place, hidden_one=hidden_one, undo=undo, trail=trail):
         # Propagate: naked singles worklist, then hidden singles, repeat
         # until neither finds anything. Then MRV guess.
         while True:
